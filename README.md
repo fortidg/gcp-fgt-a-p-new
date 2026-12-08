@@ -17,7 +17,7 @@ This terraform will deploy a High Availability pair of FortiGate VMs with 4 inte
 ## How do you run these?
 
 1. Log into GCP console and open a cloud shell.
-1. Use `git clone https://github.com/fortidg/gcp-fgt-a-p-new.git` to clone this repo.
+1. Clone the parent repository with `git clone --recurse-submodules https://github.com/FortinetCloudCSE/GCP_Solutions.git`, then work in `GCP_Solutions/terraform/gcp-fgt-a-p-new`. This template loads the sibling `../fortigate-module` directory.
 1. Copy `terraform.tfvars.example` to `terraform.tfvars` and update the variables for your deployment:
    - `project` - Your GCP project ID
    - `region` - GCP region (e.g., "us-central1")
@@ -27,7 +27,7 @@ This terraform will deploy a High Availability pair of FortiGate VMs with 4 inte
    - `fortigate_version` - `latest` (default), or a FortiOS image family such as `76` or `80`
    - `fortigate_license_type` - `payg` or `byol`; defaults to match `license_type` (`flex` uses BYOL)
    - `fortigate_vm_image` - Optional full image path to pin an exact image
-   - `fortigate_machine_type` - VM instance type (supports n2-standard, c4-standard, c4a-standard families)
+   - `fortigate_machine_type` - VM instance type (supports n1-standard, n2-standard, n2d-standard, c3d-standard, c4-standard, c4a-standard families)
    - `enable_fips_ciphers` - Enable FIPS cipher mode (default: `false`)
    - `enable_loopback` - Use `lo0` for the external load balancer probe address (default: `false`)
 1. Optionally customize VPC networks and subnets by uncommenting and modifying the `vpc_networks` and `subnets` variables in `terraform.tfvars`
@@ -36,6 +36,13 @@ This terraform will deploy a High Availability pair of FortiGate VMs with 4 inte
 1. If the plan looks good, run `terraform apply`.
 
 The prefix mentioned above is simply a memorable string of text to differentiate the resources deployed by this code.
+
+The FortiGate VMs, log disks, and unmanaged instance groups are now created by
+`../fortigate-module`. This template still owns the four VPCs, NAT, routes,
+load balancers, and FortiOS configuration. The `moved.tf` blocks map the six
+previous resource state addresses to the module. For an existing deployment,
+review `terraform plan` for VM or disk replacement before applying, especially
+when changing the image, machine type, or disk settings.
 
 ### Optional FortiGate configuration
 
@@ -52,7 +59,7 @@ For an existing deployment that uses the current FIPS and loopback configuration
 
 ### FortiGate image selection
 
-The default `fortigate_version = "latest"` selects the newest published FortiGate image for the selected image license type. Set `fortigate_version = "76"` to use the latest patch in the `fortigate-76-byol` or `fortigate-76-payg` image family. Set `fortigate_vm_image` to a full image path to pin an exact build; that takes precedence over both image selection variables. Terraform resolves the image at plan time, so a newer matching image can appear as an instance change on a later plan.
+The default `fortigate_version = "latest"` selects the newest published FortiGate image for the selected image license type. Set `fortigate_version = "76"` to use the latest patch in the `fortigate-76-byol` or `fortigate-76-payg` image family. Set `fortigate_vm_image` to a full image path to pin an exact build; that takes precedence over both image selection variables. A newer matching image can appear as an instance change on a later plan.
 
 For PAYG with the newest published image:
 
@@ -89,20 +96,25 @@ FortiGates can be managed by putting `https://<fortigate-public-ip>:8443` into t
 
 ## Machine Type Support
 
-This template supports three Google Cloud machine families for FortiGate deployments:
+This template supports six Google Cloud machine families for FortiGate deployments:
 
 ### Supported Machine Families:
-- **n2-standard** - Intel processors, balanced performance (e.g., n2-standard-4, n2-standard-8)
+- **n1-standard** - Intel processors (e.g., n1-standard-4)
+- **n2-standard** - Intel processors (e.g., n2-standard-4, n2-standard-8)
+- **n2d-standard** - AMD processors (e.g., n2d-standard-4)
+- **c3d-standard** - AMD processors (e.g., c3d-standard-4)
 - **c4-standard** - Intel processors, compute-optimized for high performance (e.g., c4-standard-4, c4-standard-8)
 - **c4a-standard** - AMD processors, compute-optimized for high performance (e.g., c4a-standard-4, c4a-standard-8)
 
 ### Machine Family-Specific Optimizations:
-- **N2 family**: Uses standard persistent disks (pd-standard)
-- **C4 and C4A families**: Use hyperdisk-balanced for optimal performance
-- All families support up to 8 network interfaces and are compatible with FortiGate's multi-interface requirements
+- **N1, N2, and N2D families**: Use standard persistent disks (pd-standard)
+- **C3D, C4, and C4A families**: Use hyperdisk-balanced disks
+- The deployment needs four network interfaces; check the selected machine size and zone support.
 
 ### Choosing a Machine Type:
 - Use **n2-standard** for general purpose deployments with moderate throughput requirements
+- Use **n2d-standard** for an AMD general purpose deployment
+- Use **c3d-standard** for an AMD compute optimized deployment
 - Use **c4-standard** for high-performance deployments requiring maximum CPU performance with Intel processors
 - Use **c4a-standard** for high-performance deployments with cost optimization using AMD processors
 

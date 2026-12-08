@@ -8,10 +8,10 @@ variable "prefix" {}
 # FortiGates
 variable "fortigate_machine_type" {
   type        = string
-  description = "Machine type for FortiGate instances. Supported families: n2-standard, c4-standard, c4a-standard"
+  description = "Machine type for FortiGate instances. Supported families: n1-standard, n2-standard, n2d-standard, c3d-standard, c4-standard, c4a-standard"
   validation {
-    condition     = can(regex("^(n2-standard|c4-standard|c4a-standard)-", var.fortigate_machine_type))
-    error_message = "Machine type must be from n2-standard, c4-standard, or c4a-standard families."
+    condition     = can(regex("^(n1-standard|n2-standard|n2d-standard|c3d-standard|c4-standard|c4a-standard)-[0-9]+$", var.fortigate_machine_type))
+    error_message = "Machine type must be from n1-standard, n2-standard, n2d-standard, c3d-standard, c4-standard, or c4a-standard families."
   }
 }
 variable "fortigate_license_type" {
